@@ -1,0 +1,187 @@
+++<!DOCTYPE html>
+<html>
+<head>
+<title>My Orders</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<style>
+body {font-family: Arial; margin:0; background:#f4f4f4;}
+header {background:#2c3e50; color:white; padding:15px; text-align:center;}
+nav {background:#34495e; padding:10px; text-align:center;}
+nav a {color:white; margin:10px; text-decoration:none; font-weight:bold;}
+.container { background: white; max-width: 800px; margin: 20px auto; padding: 20px; border-radius: 8px; box-shadow: 0 2px 5px gray;}
+.order-card { border: 1px solid #ccc; border-radius: 5px; padding: 15px; margin-bottom: 20px; background-color: #fafafa;}
+.order-header { display: flex; justify-content: space-between; font-weight: bold; margin-bottom: 15px; border-bottom: 1px dashed #ccc; padding-bottom: 10px;}
+.order-item { display: flex; justify-content: space-between; margin: 5px 0; font-size: 0.95em; color: #555;}
+.empty-msg { text-align: center; color: #7f8c8d; padding: 40px 20px; }
+.btn { background: #3498db; color: white; border: none; padding: 10px 15px; cursor: pointer; border-radius: 5px; text-decoration: none;}
+.btn:hover { background: #2980b9; }
+
+/* Modal Classes */
+.modal-overlay { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.6); z-index: 1000; justify-content: center; align-items: center; }
+.modal-content { background: white; padding: 30px; border-radius: 10px; max-width: 600px; width: 90%; position: relative; box-shadow: 0 5px 15px rgba(0,0,0,0.3); }
+.modal-close { position: absolute; top: 10px; right: 15px; font-size: 28px; cursor: pointer; color: #7f8c8d; background: transparent; border: none; padding: 0; margin: 0; }
+.modal-close:hover { color: #e74c3c; background: transparent; }
+</style>
+</head>
+<body>
+
+<header style="display: flex; justify-content: space-between; align-items: center; padding: 15px 30px;">
+    <div style="width: 200px;"></div>
+    <h1 style="margin: 0; text-align: center; flex-grow: 1;">My Orders</h1>
+    <div style="width: 200px; display: flex; align-items: center; justify-content: flex-end; gap: 15px;">
+        <div style="text-align: right; line-height: 1.2;">
+            <div id="header-user-name" style="font-weight: bold; font-size: 1.1em;">Guest</div>
+            <div id="header-user-role" style="font-size: 0.85em; color: #bdc3c7;">Not Logged In</div>
+        </div>
+        <button onclick="openProfileModal()" style="background:#3498db; color:white; padding:8px 15px; border-radius:5px; text-decoration:none; font-weight:bold; white-space: nowrap; border:none; cursor:pointer;">Profile</button>
+        <a href="LOGINPAGE.html" onclick="localStorage.clear()" style="background:#e74c3c; color:white; padding:8px 15px; border-radius:5px; text-decoration:none; font-weight:bold; white-space: nowrap;">Logout</a>
+    </div>
+</header>
+
+<nav>
+<a href="web.html">Home</a>
+<a href="cart.html">My Cart (<span id="cart-count">0</span>)</a>
+</nav>
+
+<div class="container" id="orders-container">
+</div>
+
+<!-- User Profile Modal -->
+<div class="modal-overlay" id="profileModal" onclick="closeProfileModal(event)">
+    <div class="modal-content" style="max-width: 400px; gap: 0; display: block;" onclick="event.stopPropagation()">
+        <button class="modal-close" onclick="closeProfileModal()">&times;</button>
+        <div style="width:100%; text-align:center;">
+            <h2 style="margin-top:0; color:#2c3e50;">My Profile</h2>
+            <div style="margin: 20px 0; font-size: 1.1em; line-height: 1.8; text-align: left; padding: 15px; border-top: 1px solid #eee; border-bottom: 1px solid #eee;">
+                <p style="margin:5px 0;"><strong>Name:</strong> <span id="profile-name"></span></p>
+                <p style="margin:5px 0;"><strong>Email:</strong> <span id="profile-email"></span></p>
+                <p style="margin:5px 0;"><strong>Phone:</strong> <span id="profile-phone"></span></p>
+                <p style="margin:5px 0;"><strong>Role:</strong> <span id="profile-role"></span></p>
+            </div>
+            <button style="background:#e74c3c; width:100%; padding: 10px; border-radius: 5px; color:white; border:none; font-size:1em; cursor:pointer; font-weight:bold;" onclick="closeProfileModal()">Close</button>
+        </div>
+    </div>
+</div>
+
+<script>
+async function openProfileModal() {
+    let email = localStorage.getItem("userEmail");
+    if (!email) {
+        alert("You must be logged in to view your profile.");
+        return;
+    }
+    
+    document.getElementById("profile-name").innerText = "Loading...";
+    document.getElementById("profile-email").innerText = "Loading...";
+    document.getElementById("profile-phone").innerText = "Loading...";
+    document.getElementById("profile-role").innerText = "Loading...";
+    document.getElementById("profileModal").style.display = "flex";
+    
+    try {
+        let res = await fetch('/api/user/' + email);
+        let user = await res.json();
+        
+        if (res.ok) {
+            document.getElementById("profile-name").innerText = user.fullName || "N/A";
+            document.getElementById("profile-email").innerText = user.email || "N/A";
+            document.getElementById("profile-phone").innerText = user.phone || "N/A";
+            document.getElementById("profile-role").innerText = (user.role || "N/A").toUpperCase();
+        } else {
+            alert("Could not load profile from database: " + user.error);
+            closeProfileModal();
+        }
+    } catch(e) {
+        alert("Error connecting to database.");
+        closeProfileModal();
+    }
+}
+function closeProfileModal(event) {
+    if (event === undefined || event.target.id === 'profileModal') {
+        document.getElementById("profileModal").style.display = "none";
+    }
+}
+let userName = localStorage.getItem("userName");
+let userRole = localStorage.getItem("userRole");
+if (userName) {
+    document.getElementById("header-user-name").innerText = "Hi, " + userName;
+    document.getElementById("header-user-role").innerText = userRole.toUpperCase();
+}
+
+let cart = JSON.parse(localStorage.getItem("cart")) || [];
+document.getElementById("cart-count").innerText = cart.reduce((sum,i)=>sum+i.qty,0);
+
+async function displayOrders() {
+    let container = document.getElementById("orders-container");
+    container.innerHTML = "<h3 style='text-align:center;'>Loading live orders...</h3>";
+    
+    let email = localStorage.getItem("userEmail");
+    if (!email) {
+        container.innerHTML = `<div class='empty-msg'><h2>Please login to securely view tracking.</h2><br><a href="LOGINPAGE.html" class="btn">Login</a></div>`;
+        return;
+    }
+    
+    try {
+        let res = await fetch('/api/orders/user/' + email);
+        let orders = await res.json();
+        
+        container.innerHTML = "";
+        if (orders.length === 0) {
+            container.innerHTML = `<div class='empty-msg'><h2>You haven't placed any orders yet.</h2><br><a href="web.html" class="btn">Start Shopping</a></div>`;
+            return;
+        }
+
+        orders.forEach(order => {
+            let safeDate = new Date(order.date).toLocaleString();
+            let orderId = order._id;
+            
+            let orderHTML = `
+            <div class="order-card" id="order-${orderId}">
+                <div class="order-header">
+                    <span style="color:#2c3e50;">Order Placed: ${safeDate} <span style="color: #2ecc71; margin-left:10px; font-weight:bold;">(Order Successful)</span></span>
+                    <div>
+                        <span style="color:#2ecc71; margin-right: 15px;">Total: ₹${order.total}</span>
+                        <button class="btn" style="background:#e74c3c; padding: 5px 10px; font-size: 0.9em;" onclick="cancelOrder('${orderId}')">Cancel Order</button>
+                    </div>
+                </div>
+                <div>
+                    <strong style="display:inline-block; margin-bottom:10px;">Items:</strong>
+                    <ul style="list-style-type: none; padding-left: 0; margin-top:0;">`;
+            
+            order.items.forEach(item => {
+                orderHTML += `<li class="order-item">
+                    <span>${item.qty}x ${item.name}</span>
+                    <span style="font-weight:bold;">₹${item.price * item.qty}</span>
+                </li>`;
+            });
+            
+            orderHTML += `
+                    </ul>
+                </div>
+            </div>`;
+            container.innerHTML += orderHTML;
+        });
+    } catch(err) {
+        container.innerHTML = "<h3 style='color:red; text-align:center;'>Database transmission error</h3>";
+    }
+}
+
+async function cancelOrder(orderId) {
+    if (confirm("Are you positive you want to securely cancel this transaction?")) {
+        try {
+            let res = await fetch('/api/orders/' + orderId, { method: "DELETE" });
+            if (res.ok) {
+                document.getElementById('order-'+orderId).style.display = 'none';
+                alert("Order successfully terminated directly on the server!");
+                displayOrders(); // refresh view fully
+            }
+        } catch(err) {
+            alert("Server connection failed when deleting.");
+        }
+    }
+}
+
+displayOrders();
+</script>
+
+</body>
+</html>

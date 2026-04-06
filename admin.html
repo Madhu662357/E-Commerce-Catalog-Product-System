@@ -1,0 +1,289 @@
+<!DOCTYPE html>
+<html>
+<head>
+<title>Admin Dashboard</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<style>
+body {font-family: Arial; margin:0; background:#f4f4f4;}
+header {background:#8e44ad; color:white; padding:15px; text-align:center;}
+nav {background:#732d91; padding:10px; text-align:center;}
+nav a {color:white; margin:10px; text-decoration:none; font-weight:bold;}
+.container { background: white; max-width: 900px; margin: 20px auto; padding: 20px; border-radius: 8px; box-shadow: 0 2px 5px gray;}
+h2 { color: #8e44ad; margin-top: 0; }
+table { width: 100%; border-collapse: collapse; margin-top: 20px; }
+th { background-color: #f8f9fa; padding: 12px; border-bottom: 2px solid #ddd; text-align: left; color: #555; }
+td { padding: 12px; border-bottom: 1px solid #ddd; color: #333; }
+tr:hover { background-color: #f1f1f1; }
+.badge { padding: 5px 10px; border-radius: 20px; font-size: 0.8em; font-weight: bold; color: white;}
+.badge-admin { background-color: #e74c3c; }
+.badge-customer { background-color: #3498db; }
+.btn { background: #3498db; color: white; border: none; padding: 10px 15px; cursor: pointer; border-radius: 5px; text-decoration: none; font-weight: bold;}
+.btn:hover { background: #2980b9; }
+
+.stats-grid { display: flex; justify-content: space-between; text-align: center; background: #fff; border-radius: 8px; padding: 20px; box-shadow: 0 2px 5px gray; max-width: 900px; margin: 20px auto; }
+.stat-box { flex: 1; border-right: 2px solid #eee; }
+.stat-box:last-child { border-right: none; }
+.stat-box h3 { margin: 0; font-size: 2em; }
+.stat-box p { color: #7f8c8d; margin: 5px 0 0 0; text-transform: uppercase; font-size: 0.85em; font-weight: bold;}
+
+/* Modal Classes */
+.modal-overlay { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.6); z-index: 1000; justify-content: center; align-items: center; }
+.modal-content { background: white; padding: 30px; border-radius: 10px; max-width: 600px; width: 90%; position: relative; box-shadow: 0 5px 15px rgba(0,0,0,0.3); }
+.modal-close { position: absolute; top: 10px; right: 15px; font-size: 28px; cursor: pointer; color: #7f8c8d; background: transparent; border: none; padding: 0; margin: 0; }
+.modal-close:hover { color: #e74c3c; background: transparent; }
+</style>
+</head>
+<body>
+
+<header style="display: flex; justify-content: space-between; align-items: center; padding: 15px 30px;">
+    <div style="width: 200px;"></div>
+    <h1 style="margin: 0; text-align: center; flex-grow: 1;">System Administration</h1>
+    <div style="width: 200px; display: flex; align-items: center; justify-content: flex-end; gap: 15px;">
+        <div style="text-align: right; line-height: 1.2;">
+            <div id="header-user-name" style="font-weight: bold; font-size: 1.1em;">Guest</div>
+            <div id="header-user-role" style="font-size: 0.85em; color: #bdc3c7;">Not Logged In</div>
+        </div>
+        <button onclick="openProfileModal()" style="background:#3498db; color:white; padding:8px 15px; border-radius:5px; text-decoration:none; font-weight:bold; white-space: nowrap; border:none; cursor:pointer;">Profile</button>
+        <a href="LOGINPAGE.html" onclick="localStorage.clear()" style="background:#c0392b; color:white; padding:8px 15px; border-radius:5px; text-decoration:none; font-weight:bold; white-space: nowrap;">Logout</a>
+    </div>
+</header>
+
+<!-- Daily Sales Overview -->
+<div class="stats-grid">
+    <div class="stat-box">
+        <h3 id="stat-orders" style="color: #8e44ad;">0</h3>
+        <p>Total Orders Placed</p>
+    </div>
+    <div class="stat-box">
+        <h3 id="stat-revenue" style="color: #2ecc71;">₹0</h3>
+        <p>Total Website Revenue</p>
+    </div>
+    <div class="stat-box">
+        <h3 id="stat-items" style="color: #3498db;">0</h3>
+        <p>Total Items Sold</p>
+    </div>
+</div>
+
+<div class="container" style="background:transparent; box-shadow:none; padding:0; margin-bottom:10px; display:flex; justify-content:space-between;">
+    <button class="btn" id="btn-users" style="width:48%; background:#8e44ad;" onclick="showTab('users')">Users Directory</button>
+    <button class="btn" id="btn-products" style="width:48%; background:#2c3e50;" onclick="showTab('products')">Product Catalog</button>
+</div>
+
+<!-- Users Tab -->
+<div class="container" id="users-tab">
+    <h2>Registered Users Directory</h2>
+    <table>
+        <thead>
+            <tr><th>Full Name</th><th>Email Address</th><th>Phone Number</th><th>Account Role</th></tr>
+        </thead>
+        <tbody id="users-tbody">
+            <tr><td colspan="4" style="text-align:center;">Loading users...</td></tr>
+        </tbody>
+    </table>
+</div>
+
+<!-- Products Tab -->
+<div class="container" id="products-tab" style="display:none;">
+    <div style="display:flex; justify-content:space-between; align-items:center;">
+        <h2>Product Master List</h2>
+        <button class="btn" style="background:#2ecc71;" onclick="openProductForm()">➕ Add New Product</button>
+    </div>
+
+    <!-- Product Edit/Add Form -->
+    <form id="productForm" style="display:none; background:#f9f9f9; padding:20px; border:1px solid #eee; border-radius:8px; margin: 20px 0;">
+        <h3 id="form-title" style="margin-top:0;">Add New Product</h3>
+        <input type="hidden" id="prod-id">
+        <label style="font-weight:bold;">Product Name</label>
+        <input type="text" id="prod-name" required style="width:100%; padding:8px; margin:8px 0 15px 0; border:1px solid #ccc; border-radius:5px; box-sizing:border-box;">
+        <label style="font-weight:bold;">Price (₹)</label>
+        <input type="number" id="prod-price" required style="width:100%; padding:8px; margin:8px 0 15px 0; border:1px solid #ccc; border-radius:5px; box-sizing:border-box;">
+        <label style="font-weight:bold;">Image URL</label>
+        <input type="url" id="prod-image" required style="width:100%; padding:8px; margin:8px 0 15px 0; border:1px solid #ccc; border-radius:5px; box-sizing:border-box;">
+        <label style="font-weight:bold;"><input type="checkbox" id="prod-stock" checked> Initially In Stock</label><br><br>
+        <button type="submit" class="btn" style="background:#f39c12; width:100%;">Save Product to Database</button>
+        <button type="button" class="btn" style="background:#95a5a6; width:100%; margin-top:10px;" onclick="document.getElementById('productForm').style.display='none'">Cancel</button>
+    </form>
+
+    <table style="width:100%; border-collapse:collapse; margin-top:20px;">
+        <thead>
+            <tr>
+                <th style="padding:10px; border-bottom:2px solid #ddd; text-align:left;">Name</th>
+                <th style="padding:10px; border-bottom:2px solid #ddd; text-align:left;">Base Price</th>
+                <th style="padding:10px; border-bottom:2px solid #ddd; text-align:center;">Admin Actions</th>
+            </tr>
+        </thead>
+        <tbody id="catalog-tbody">
+            <tr><td colspan="3" style="text-align:center;">Loading catalog...</td></tr>
+        </tbody>
+    </table>
+</div>
+
+<!-- User Profile Modal -->
+<div class="modal-overlay" id="profileModal" onclick="closeProfileModal(event)">
+    <div class="modal-content" style="max-width: 400px; gap: 0; display: block;" onclick="event.stopPropagation()">
+        <button class="modal-close" onclick="closeProfileModal()">&times;</button>
+        <div style="width:100%; text-align:center;">
+            <h2 style="margin-top:0; color:#2c3e50;">My Profile</h2>
+            <div style="margin: 20px 0; font-size: 1.1em; line-height: 1.8; text-align: left; padding: 15px; border-top: 1px solid #eee; border-bottom: 1px solid #eee;">
+                <p style="margin:5px 0;"><strong>Name:</strong> <span id="profile-name"></span></p>
+                <p style="margin:5px 0;"><strong>Email:</strong> <span id="profile-email"></span></p>
+                <p style="margin:5px 0;"><strong>Phone:</strong> <span id="profile-phone"></span></p>
+                <p style="margin:5px 0;"><strong>Role:</strong> <span id="profile-role"></span></p>
+            </div>
+            <button style="background:#e74c3c; width:100%; padding: 10px; border-radius: 5px; color:white; border:none; font-size:1em; cursor:pointer; font-weight:bold;" onclick="closeProfileModal()">Close</button>
+        </div>
+    </div>
+</div>
+
+<script>
+if (localStorage.getItem("userRole") !== "admin") {
+    alert("Unauthorized. Redirecting to login...");
+    window.location.href = "LOGINPAGE.html";
+}
+
+document.getElementById("header-user-name").innerText = "Hi, " + (localStorage.getItem("userName") || "Admin");
+document.getElementById("header-user-role").innerText = "ADMINISTRATOR";
+
+async function openProfileModal() {
+    let email = localStorage.getItem("userEmail");
+    if (!email) {
+        alert("You must be logged in to view your profile.");
+        return;
+    }
+    
+    document.getElementById("profile-name").innerText = "Loading...";
+    document.getElementById("profile-email").innerText = "Loading...";
+    document.getElementById("profile-phone").innerText = "Loading...";
+    document.getElementById("profile-role").innerText = "Loading...";
+    document.getElementById("profileModal").style.display = "flex";
+    
+    try {
+        let res = await fetch('/api/user/' + email);
+        let user = await res.json();
+        
+        if (res.ok) {
+            document.getElementById("profile-name").innerText = user.fullName || "N/A";
+            document.getElementById("profile-email").innerText = user.email || "N/A";
+            document.getElementById("profile-phone").innerText = user.phone || "N/A";
+            document.getElementById("profile-role").innerText = (user.role || "N/A").toUpperCase();
+        } else {
+            alert("Could not load profile from database: " + user.error);
+            closeProfileModal();
+        }
+    } catch(e) {
+        alert("Error connecting to database.");
+        closeProfileModal();
+    }
+}
+
+function closeProfileModal(event) {
+    if (event === undefined || event.target.id === 'profileModal') {
+        document.getElementById("profileModal").style.display = "none";
+    }
+}
+
+function showTab(t) {
+    document.getElementById("users-tab").style.display = t === 'users' ? 'block' : 'none';
+    document.getElementById("products-tab").style.display = t === 'products' ? 'block' : 'none';
+    document.getElementById("btn-users").style.background = t === 'users' ? '#8e44ad' : '#2c3e50';
+    document.getElementById("btn-products").style.background = t === 'products' ? '#8e44ad' : '#2c3e50';
+}
+
+function openProductForm(id = '', name = '', price = '', image = '', stock = true) {
+    document.getElementById("productForm").style.display = "block";
+    document.getElementById("form-title").innerText = id ? "Edit Existing Product" : "Add New Product";
+    document.getElementById("prod-id").value = id;
+    document.getElementById("prod-name").value = name;
+    document.getElementById("prod-price").value = price;
+    document.getElementById("prod-image").value = image;
+    document.getElementById("prod-stock").checked = stock;
+}
+
+// Form Submission (Create or Edit)
+document.getElementById("productForm").addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const id = document.getElementById("prod-id").value;
+    const data = {
+        name: document.getElementById("prod-name").value,
+        price: document.getElementById("prod-price").value,
+        image: document.getElementById("prod-image").value,
+        inStock: document.getElementById("prod-stock").checked
+    };
+    
+    try {
+        let res = await fetch(id ? "/api/products/"+id : "/api/products", {
+            method: id ? "PUT" : "POST",
+            headers: {"Content-Type":"application/json"},
+            body: JSON.stringify(data)
+        });
+        if(res.ok) {
+            document.getElementById("productForm").reset();
+            document.getElementById("productForm").style.display = "none";
+            fetchCatalog(); // Auto refresh
+        } else { alert("Failed to save product."); }
+    } catch(err) { alert("Server connection failed."); }
+});
+
+async function deleteProduct(id) {
+    if(confirm("Are you absolutely sure you want to permanently delete this product from the master catalog?")) {
+        try {
+            await fetch("/api/products/" + id, {method: "DELETE"});
+            fetchCatalog();
+        } catch(e) { alert("Failed to delete."); }
+    }
+}
+
+async function fetchCatalog() {
+    try {
+        let res = await fetch("/api/products");
+        let products = await res.json();
+        let tbody = document.getElementById("catalog-tbody");
+        tbody.innerHTML = "";
+        
+        products.forEach(p => {
+            let tr = document.createElement("tr");
+            tr.innerHTML = `
+                <td style="padding:10px; border-bottom:1px solid #ddd;">${p.name} ${p.inStock ? '' : '<span style="color:red;font-size:0.8em;">(Out of Stock)</span>'}</td>
+                <td style="padding:10px; border-bottom:1px solid #ddd;">₹${p.price}</td>
+                <td style="padding:10px; border-bottom:1px solid #ddd; text-align:center;">
+                    <button class="btn" style="background:#f39c12; padding:5px 10px; font-size:0.8em; margin-right:5px;" onclick="openProductForm('${p._id}', '${p.name.replace(/'/g,"\\'")}', ${p.price}, '${p.image}', ${p.inStock})">Edit</button>
+                    <button class="btn" style="background:#e74c3c; padding:5px 10px; font-size:0.8em;" onclick="deleteProduct('${p._id}')">Delete</button>
+                </td>
+            `;
+            tbody.appendChild(tr);
+        });
+    } catch(err) { document.getElementById("catalog-tbody").innerHTML = "<tr><td colspan='3'>Error tracking catalog</td></tr>"; }
+}
+
+async function fetchUsers() {
+    try {
+        let res = await fetch("/api/users");
+        let users = await res.json();
+        let tbody = document.getElementById("users-tbody");
+        tbody.innerHTML = ""; 
+        users.forEach(u => {
+            let badgeClass = u.role === 'admin' ? 'badge-admin' : 'badge-customer';
+            tbody.innerHTML += `<tr>
+                <td>${u.fullName}</td><td>${u.email}</td><td>${u.phone || '<em>Not Provided</em>'}</td>
+                <td><span class="badge ${badgeClass}">${u.role.toUpperCase()}</span></td>
+            </tr>`;
+        });
+    } catch(err) {}
+}
+
+async function fetchStats() {
+    try {
+        let res = await fetch("/api/admin/orders/today");
+        let stats = await res.json();
+        document.getElementById("stat-orders").innerText = stats.ordersPlaced || 0;
+        document.getElementById("stat-revenue").innerText = "₹" + (stats.totalRevenue || 0).toLocaleString();
+        document.getElementById("stat-items").innerText = stats.itemsSold || 0;
+    } catch(err) {}
+}
+
+fetchUsers();
+fetchCatalog();
+fetchStats();
+</script>
+</body>
+</html>

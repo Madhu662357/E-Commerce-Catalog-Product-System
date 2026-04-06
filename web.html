@@ -1,0 +1,404 @@
+<!DOCTYPE html>
+<html>
+<head>
+<title>E-Commerce Catalog</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+<style>
+body {font-family: Arial; margin:0; background:#f4f4f4;}
+header {background:#2c3e50; color:white; padding:15px; text-align:center;}
+nav {background:#34495e; padding:10px; text-align:center;}
+nav a {color:white; margin:10px; text-decoration:none; font-weight:bold;}
+
+.search-container { margin: 30px auto 10px; max-width: 600px; padding: 0 15px; }
+.search-bar-row { display: flex; gap: 10px; align-items: center; justify-content: center; }
+#searchBar { flex-grow: 1; padding: 12px 20px; font-size: 16px; border: 2px solid #bdc3c7; border-radius: 25px; outline: none; transition: border-color 0.3s; box-sizing: border-box;}
+#searchBar:focus { border-color: #2980b9; }
+
+#filterBtn {
+    background: #34495e; color: white; padding: 12px 20px; border-radius: 25px; font-weight: bold;
+    border: none; cursor: pointer; transition: background 0.3s; margin: 0;
+}
+#filterBtn:hover { background: #2c3e50; }
+
+.filter-menu {
+    display: none; background: white; padding: 20px; border-radius: 10px; box-shadow: 0 4px 10px rgba(0,0,0,0.1);
+    margin-top: 15px; text-align: left; border: 1px solid #ddd;
+}
+.filter-group { margin-bottom: 15px; }
+.filter-group label { display: block; font-weight: bold; margin-bottom: 8px; color: #333; }
+.filter-group input[type="range"] { width: 100%; cursor: pointer;}
+.filter-group select { width: 100%; padding: 8px; border-radius: 5px; border: 1px solid #ccc; font-size: 1em;}
+
+.products {display:flex; flex-wrap:wrap; justify-content:center; gap: 20px; padding: 20px;}
+
+.card {
+    background:white;
+    width:240px;
+    border-radius:10px;
+    box-shadow:0 4px 8px rgba(0,0,0,0.1);
+    text-align:center;
+    transition: transform 0.3s ease, box-shadow 0.3s ease;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+}
+.card:hover {
+    transform: translateY(-5px);
+    box-shadow: 0 8px 16px rgba(0,0,0,0.2);
+}
+
+.card img {width:100%; height:180px; object-fit:contain; border-bottom: 1px solid #eee; padding-top: 10px;}
+.card-body { padding: 15px; display: flex; flex-direction: column; flex-grow: 1; }
+.card h3 { margin: 10px 0; font-size: 1.1em; color: #333; }
+.price {color:#27ae60; font-weight:bold; font-size: 1.2em; margin: 5px 0;}
+.stock { font-weight:bold; margin: 5px 0; }
+
+button {
+    background:#2980b9;
+    color:white;
+    border:none;
+    padding:10px;
+    border-radius:5px;
+    cursor:pointer;
+    font-size: 1em;
+    margin-top: auto;
+    transition: background 0.3s;
+}
+button:hover { background: #3498db; }
+button:disabled { background: #95a5a6; cursor: not-allowed; }
+
+/* Modal Classes */
+.modal-overlay {
+    display: none;
+    position: fixed;
+    top: 0; left: 0; width: 100%; height: 100%;
+    background: rgba(0,0,0,0.6);
+    z-index: 1000;
+    justify-content: center;
+    align-items: center;
+}
+.modal-content {
+    background: white;
+    padding: 30px;
+    border-radius: 10px;
+    max-width: 600px;
+    width: 90%;
+    display: flex;
+    gap: 30px;
+    position: relative;
+    box-shadow: 0 5px 15px rgba(0,0,0,0.3);
+}
+.modal-close {
+    position: absolute;
+    top: 10px; right: 15px;
+    font-size: 28px;
+    cursor: pointer;
+    color: #7f8c8d;
+    background: transparent;
+    border: none;
+    padding: 0;
+    margin: 0;
+}
+.modal-close:hover { color: #e74c3c; background: transparent; }
+.modal-img { width: 200px; height: 250px; object-fit: contain; border-right: 1px solid #eee; padding-right: 20px;}
+.modal-info { flex-grow: 1; display: flex; flex-direction: column; justify-content: center; }
+
+@media(max-width: 600px) {
+    .modal-content { flex-direction: column; padding: 20px; }
+    .modal-img { width: 100%; height: 200px; border-right: none; padding-right: 0; border-bottom: 1px solid #eee; padding-bottom: 15px; margin-bottom: 15px;}
+}
+</style>
+</head>
+
+<body>
+
+<header style="display: flex; justify-content: space-between; align-items: center; padding: 15px 30px;">
+    <div style="width: 200px;"></div> <!-- placeholder to balance flex -->
+    <h1 style="margin: 0; text-align: center; flex-grow: 1;">E-Commerce Product Catalog</h1>
+    <div style="width: 200px; display: flex; align-items: center; justify-content: flex-end; gap: 15px;">
+        <div style="text-align: right; line-height: 1.2;">
+            <div id="header-user-name" style="font-weight: bold; font-size: 1.1em;">Guest</div>
+            <div id="header-user-role" style="font-size: 0.85em; color: #bdc3c7;">Not Logged In</div>
+        </div>
+        <button onclick="openProfileModal()" style="background:#3498db; color:white; padding:8px 15px; border-radius:5px; text-decoration:none; font-weight:bold; white-space: nowrap; border:none; cursor:pointer;">Profile</button>
+        <a href="LOGINPAGE.html" onclick="localStorage.clear()" style="background:#e74c3c; color:white; padding:8px 15px; border-radius:5px; text-decoration:none; font-weight:bold; white-space: nowrap;">Logout</a>
+    </div>
+</header>
+
+<nav>
+<a href="#">Home</a>
+<a href="cart.html">My Cart (<span id="cart-count">0</span>)</a>
+<a href="orders.html">My Orders</a>
+</nav>
+
+<div class="search-container">
+    <div class="search-bar-row">
+        <input type="text" id="searchBar" onkeyup="renderProducts()" placeholder="Search for products...">
+        <button id="filterBtn" onclick="toggleFilterMenu()">Filters</button>
+    </div>
+    <div id="filterMenu" class="filter-menu">
+        <div class="filter-group">
+            <label>Max Price: ₹<span id="priceVal">100000</span></label>
+            <input type="range" id="priceRange" min="0" max="100000" step="1000" value="100000" oninput="document.getElementById('priceVal').innerText=this.value; renderProducts();">
+        </div>
+        <div class="filter-group">
+            <label>Category:</label>
+            <select id="categorySelect" onchange="renderProducts()">
+                <option value="all">All Categories</option>
+                <option value="phone">Phones</option>
+                <option value="laptop">Laptops</option>
+                <option value="headphone">Headphones</option>
+                <option value="watch">Watches</option>
+                <option value="camera">Cameras</option>
+                <option value="speaker">Speakers</option>
+            </select>
+        </div>
+    </div>
+</div>
+
+<div class="products" id="product-list"></div>
+
+<!-- Product Details Modal -->
+<div class="modal-overlay" id="productModal" onclick="closeModal(event)">
+    <div class="modal-content" onclick="event.stopPropagation()">
+        <button class="modal-close" onclick="closeModal()">&times;</button>
+        <img id="modal-img" class="modal-img" src="">
+        <div class="modal-info">
+            <h2 id="modal-name" style="margin-top:0; color:#2c3e50;"></h2>
+            <p id="modal-price" class="price" style="font-size: 1.5em;"></p>
+            <p id="modal-stock" class="stock"></p>
+            <p id="modal-desc" style="color: #555; line-height: 1.6; margin-top: 15px;"></p>
+            <div id="modal-action"></div>
+        </div>
+    </div>
+</div>
+
+<!-- User Profile Modal -->
+<div class="modal-overlay" id="profileModal" onclick="closeProfileModal(event)">
+    <div class="modal-content" style="max-width: 400px; gap: 0; display: block;" onclick="event.stopPropagation()">
+        <button class="modal-close" onclick="closeProfileModal()">&times;</button>
+        <div style="width:100%; text-align:center;">
+            <h2 style="margin-top:0; color:#2c3e50;">My Profile</h2>
+            <div style="margin: 20px 0; font-size: 1.1em; line-height: 1.8; text-align: left; padding: 15px; border-top: 1px solid #eee; border-bottom: 1px solid #eee;">
+                <p style="margin:5px 0;"><strong>Name:</strong> <span id="profile-name"></span></p>
+                <p style="margin:5px 0;"><strong>Email:</strong> <span id="profile-email"></span></p>
+                <p style="margin:5px 0;"><strong>Phone:</strong> <span id="profile-phone"></span></p>
+                <p style="margin:5px 0;"><strong>Role:</strong> <span id="profile-role"></span></p>
+            </div>
+            <button style="background:#e74c3c; width:100%; padding: 10px; border-radius: 5px; color:white; border:none; font-size:1em; cursor:pointer; font-weight:bold;" onclick="closeProfileModal()">Close</button>
+        </div>
+    </div>
+</div>
+
+<script>
+async function openProfileModal() {
+    let email = localStorage.getItem("userEmail");
+    if (!email) {
+        alert("You must be logged in to view your profile.");
+        return;
+    }
+    
+    document.getElementById("profile-name").innerText = "Loading...";
+    document.getElementById("profile-email").innerText = "Loading...";
+    document.getElementById("profile-phone").innerText = "Loading...";
+    document.getElementById("profile-role").innerText = "Loading...";
+    document.getElementById("profileModal").style.display = "flex";
+    
+    try {
+        let res = await fetch('/api/user/' + email);
+        let user = await res.json();
+        
+        if (res.ok) {
+            document.getElementById("profile-name").innerText = user.fullName || "N/A";
+            document.getElementById("profile-email").innerText = user.email || "N/A";
+            document.getElementById("profile-phone").innerText = user.phone || "N/A";
+            document.getElementById("profile-role").innerText = (user.role || "N/A").toUpperCase();
+        } else {
+            alert("Could not load profile from database: " + user.error);
+            closeProfileModal();
+        }
+    } catch(e) {
+        alert("Error connecting to database.");
+        closeProfileModal();
+    }
+}
+function closeProfileModal(event) {
+    if (event === undefined || event.target.id === 'profileModal') {
+        document.getElementById("profileModal").style.display = "none";
+    }
+}
+let userName = localStorage.getItem("userName");
+let userRole = localStorage.getItem("userRole");
+if (userName) {
+    document.getElementById("header-user-name").innerText = "Hi, " + userName;
+    document.getElementById("header-user-role").innerText = userRole.toUpperCase();
+}
+
+let cart = JSON.parse(localStorage.getItem("cart")) || [];
+
+let products = [];
+
+async function fetchProducts() {
+    try {
+        let res = await fetch("/api/products");
+        if(res.ok) {
+            let data = await res.json();
+            // Map MongoDB schema to the existing frontend object keys
+            products = data.map(p => ({
+                n: p.name,
+                p: p.price,
+                i: p.image,
+                stock: p.inStock
+            }));
+            renderProducts();
+        }
+    } catch(err) {
+        console.error("Failed to fetch live products from DB.", err);
+    }
+}
+
+const container = document.getElementById("product-list");
+
+fetchProducts();
+
+function toggleFilterMenu() {
+    let menu = document.getElementById("filterMenu");
+    menu.style.display = (menu.style.display === "block") ? "none" : "block";
+}
+
+function renderProducts() {
+    container.innerHTML = "";
+    
+    let query = document.getElementById("searchBar").value.toLowerCase();
+    let maxPrice = parseInt(document.getElementById("priceRange").value);
+    let category = document.getElementById("categorySelect").value;
+    
+    let filtered = products.filter(p => {
+        let matchText = p.n.toLowerCase().includes(query);
+        let matchPrice = p.p <= maxPrice;
+        let matchCat = true;
+        
+        if (category !== "all") {
+            let nLower = p.n.toLowerCase();
+            if (category === "phone") {
+                matchCat = nLower.includes("phone") || nLower.includes("samsung") || nLower.includes("oneplus");
+            } else {
+                matchCat = nLower.includes(category);
+            }
+        }
+        
+        return matchText && matchPrice && matchCat;
+    });
+    
+    if (filtered.length === 0) {
+        container.innerHTML = "<h3 style='width:100%;text-align:center;color:#7f8c8d;margin-top:40px;'>No products found matching filters.</h3>";
+        return;
+    }
+
+    filtered.forEach(p => {
+        container.innerHTML += `
+        <div class="card">
+            <img src="${p.i}">
+            <div class="card-body">
+                <h3>${p.n}</h3>
+                <p class="price">₹${p.p}</p>
+                <button style="background:#8e44ad;" onclick="showDetails('${p.n}')">
+                Show Details
+                </button>
+            </div>
+        </div>`;
+    });
+}
+
+function showDetails(name) {
+    let p = products.find(x => x.n === name);
+    if(!p) return;
+    
+    document.getElementById("modal-img").src = p.i;
+    document.getElementById("modal-name").innerText = p.n;
+    document.getElementById("modal-price").innerText = "₹" + p.p;
+    
+    let stockEl = document.getElementById("modal-stock");
+    stockEl.innerText = p.stock ? "In Stock" : "Out of Stock";
+    stockEl.style.color = p.stock ? '#2ecc71' : '#e74c3c';
+    
+    let getSpecs = (nameStr) => {
+        let lower = nameStr.toLowerCase();
+        if(lower.includes("phone") || lower.includes("samsung") || lower.includes("oneplus")) {
+            return { "RAM": "8GB", "Storage": "128GB", "Color": "Midnight Black", "Battery": "4500mAh", "Camera": "48MP Dual" };
+        } else if(lower.includes("laptop")) {
+            return { "Processor": "Intel Core i7", "RAM": "16GB", "Storage": "512GB SSD", "Display": "15.6 inch FHD", "OS": "Windows 11" };
+        } else if(lower.includes("headphone") || lower.includes("speaker")) {
+            return { "Form Factor": "Wireless Bluetooth", "Color": "Black", "Battery Life": "24 Hours", "Noise Cancellation": "Active", "Sound Quality": "Hi-Res Audio" };
+        } else if(lower.includes("watch")) {
+            return { "Display": "1.4 inch AMOLED", "Color": "Silver", "Sensors": "Heart Rate, SpO2", "Water Resistance": "5 ATM", "Battery": "14 Days" };
+        } else if(lower.includes("camera")) {
+            return { "Resolution": "24.1 Megapixels", "Sensor": "APS-C CMOS", "Video": "4K Ultra HD", "Type": "Mirrorless", "Lens Included": "15-45mm Kit Lens" };
+        } else if(lower.includes("tablet")) {
+            return { "RAM": "4GB", "Storage": "64GB", "Display": "10.4 inch", "Battery": "7040mAh", "Color": "Grey" };
+        } else {
+            return { "Color": "Standard Black", "Material": "Premium Composite", "Warranty": "1 Year Manufacturer", "Weight": "Lightweight" };
+        }
+    };
+
+    let specs = getSpecs(p.n);
+    let specHTML = "<table style='width:100%; border-collapse: collapse; margin-top:10px; font-size: 0.9em; text-align: left;'>";
+    for(let key in specs) {
+        specHTML += `<tr style='border-bottom: 1px solid #eee;'>
+                        <th style='padding: 8px 0; color:#7f8c8d; font-weight:normal; width:45%;'>${key}</th>
+                        <td style='padding: 8px 0; color:#2c3e50; font-weight:bold;'>${specs[key]}</td>
+                     </tr>`;
+    }
+    specHTML += "</table>";
+    
+    document.getElementById("modal-desc").innerHTML = specHTML;
+    
+    let actionDiv = document.getElementById("modal-action");
+    if(p.stock) {
+        actionDiv.innerHTML = `<button style="width:100%; margin-top:20px; font-size: 1.1em; padding: 12px;" onclick="addToCart('${p.n}',${p.p},${p.stock}); closeModal();">Add to Cart</button>`;
+    } else {
+        actionDiv.innerHTML = `<button style="width:100%; margin-top:20px; font-size: 1.1em; padding: 12px;" disabled>Unavailable</button>`;
+    }
+    
+    document.getElementById("productModal").style.display = "flex";
+}
+
+function closeModal(event) {
+    if (event === undefined || event.target.id === 'productModal') {
+        document.getElementById("productModal").style.display = "none";
+    }
+}
+
+renderProducts();
+
+// cart
+function addToCart(name, price, stock){
+    if(!stock){
+        alert("Out of Stock!");
+        return;
+    }
+
+    let item = cart.find(p=>p.name===name);
+
+    if(item){
+        item.qty++;
+    } else {
+        cart.push({name, price, qty:1});
+    }
+
+    localStorage.setItem("cart", JSON.stringify(cart));
+    updateCart();
+    alert(name + " added to cart!");
+}
+
+function updateCart(){
+    let count = cart.reduce((sum,i)=>sum+i.qty,0);
+    document.getElementById("cart-count").innerText = count;
+}
+
+updateCart();
+</script>
+
+</body>
+</html>
